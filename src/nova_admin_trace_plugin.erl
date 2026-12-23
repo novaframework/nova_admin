@@ -27,7 +27,7 @@ post_request(Req, _Env, _Options, State) ->
 %% @end
 %%--------------------------------------------------------------------
 -spec plugin_info() -> {Title :: binary(), Version :: binary(), Author :: binary(), Description :: binary(),
-                       [{Key :: atom(), OptionDescription :: atom()}]}.
+                       [{Key :: atom(), OptionDescription :: binary()}]}.
 plugin_info() ->
     {<<" plugin">>,
      <<"0.0.1">>,

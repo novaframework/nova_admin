@@ -25,7 +25,7 @@ websocket_init(State) ->
 
 websocket_handle({text, Msg}, State = #{traces := Traces}) ->
     logger:info("Recevied message: ~p", [Msg]),
-    {ok, Data} = thoas:decode(Msg),
+    {ok, #{} = Data} = thoas:decode(Msg),
     logger:info("Decoded message: ~p", [Data]),
     Path = maps:get(<<"path">>, Data),
     case maps:get(<<"action">>, Data, undefined) of

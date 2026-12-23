@@ -3,16 +3,15 @@
          debug_toolbar/3
         ]).
 
-debug_toolbar({ok, Variables}, MF, Req) ->
-    debug_toolbar({ok, Variables, #{}}, MF, Req);
-debug_toolbar({ok, Variables, _Options}, {Mod, Func}, Req = #{parsed_qs := #{<<"d">> := <<"1">>}}) ->
+debug_toolbar({ok, Variables}, Callback, Req) ->
+    debug_toolbar({ok, Variables, #{}}, Callback, Req);
+debug_toolbar({ok, Variables, _Options}, Callback, Req = #{parsed_qs := #{<<"d">> := <<"1">>}}) ->
     %% Fetches the regular view
-    nova_basic_handler:handle_ok({ok, Variables}, {Mod, Func}, Req);
-debug_toolbar({ok, Variables, Options}, {Mod, _Func}, Req) ->
-    io:format("~p~n", [Req]),
+    nova_basic_handler:handle_ok({ok, Variables}, Callback, Req);
+debug_toolbar({ok, _Variables, _Options}, _Callback, Req) ->
     {ok, DebugToolbarVars} = nova_admin_debug_toolbar_controller:overlay(Req),
-    nova_basic_handler:handle_ok({ok, DebugToolbarVars#{}, #{view => nova_admin_debug_toolbar}},
-                                 {nova_admin_debug_toolbar, overlay}, Req).
+    nova_basic_handler:handle_ok({ok, DebugToolbarVars, #{view => nova_admin_debug_toolbar}},
+                                 fun nova_admin_debug_toolbar_controller:overlay/1, Req).
 
 
 

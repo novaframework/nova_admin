@@ -16,7 +16,7 @@ index(_Req) ->
 route_table(_Req) ->
     #host_tree{hosts = Hosts} = persistent_term:get(nova_dispatch),
     [Routes|_] = lists:map(fun({Host, #routing_tree{tree = Tree}}) ->
-                                   #{"text" => to_string(Host), "children" => flatten_routes(Tree, <<"">>)}
+                                   #{~"text" => to_string(Host), ~"children" => flatten_routes(Tree, <<"">>)}
                            end, Hosts),
     logger:info("Routes: ~p", [Routes]),
     {ok, [{routes, thoas:encode(Routes)}], #{view => nova_admin_routes}}.
@@ -62,9 +62,9 @@ flatten_routes([#node{segment = Segment, value = Values, children = Children, is
     FullPath = << Prefix/binary, <<"/">>/binary, Segment0/binary >>,
     case Values of
         [] ->
-            [#{"HTMLclass" => HTMLClass, "text" => #{"route" => to_string(Segment), "data-path" => FullPath }, "children" => flatten_routes(Children, FullPath)}|flatten_routes(Tl, Prefix)];
+            [#{~"HTMLclass" => HTMLClass, ~"text" => #{~"route" => to_string(Segment), ~"data-path" => FullPath }, ~"children" => flatten_routes(Children, FullPath)}|flatten_routes(Tl, Prefix)];
         _Values ->
-            [#{"HTMLclass" => HTMLClass, "text" => #{"route" => to_string(Segment), "data-methods" => MethodsEncoded, "data-path" => FullPath}, "children" => flatten_routes(Children, FullPath)}|flatten_routes(Tl, Prefix)]
+            [#{~"HTMLclass" => HTMLClass, ~"text" => #{~"route" => to_string(Segment), ~"data-methods" => MethodsEncoded, ~"data-path" => FullPath}, ~"children" => flatten_routes(Children, FullPath)}|flatten_routes(Tl, Prefix)]
     end.
 
 
