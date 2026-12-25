@@ -23,12 +23,12 @@ the client as a JSON text frame.
 
 -doc "`POST /trace/set`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
 -spec set_trace(Req :: cowboy_req:req()) -> ok.
-set_trace(Req) ->
+set_trace(_Req) ->
     ok.
 
 -doc "`DELETE /trace/remove/:id`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
 -spec remove_trace(Req :: cowboy_req:req()) -> ok.
-remove_trace(Req) ->
+remove_trace(_Req) ->
     ok.
 
 -doc "Websocket upgrade callback; returns `{ok, State}` unchanged.".
@@ -38,7 +38,7 @@ init(Req) ->
 
 -doc "Websocket init callback; replaces the state with `#{traces => 0}`.".
 -spec websocket_init(State :: map()) -> {ok, #{traces := 0}}.
-websocket_init(State) ->
+websocket_init(_State) ->
     {ok, #{traces => 0}}.
 
 -doc """
@@ -65,9 +65,9 @@ text frame. A `{text, Msg}` message is ignored.
 """.
 -spec websocket_info({text, binary()} | {nova_pubsub, nova_pubsub:channel(), pid(), string(), map()},
                      State :: map()) -> {ok, map()} | {reply, {text, binary()}, map()}.
-websocket_info({text, Msg}, State) ->
+websocket_info({text, _Msg}, State) ->
     {ok, State};
-websocket_info({nova_pubsub, Path, _From, "trace", Payload}, State) ->
+websocket_info({nova_pubsub, _Path, _From, "trace", Payload}, State) ->
     logger:info("Received trace message: ~p", [Payload]),
     Payload0 = thoas:encode(Payload),
     {reply, {text, Payload0}, State}.
