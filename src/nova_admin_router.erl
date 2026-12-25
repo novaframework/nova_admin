@@ -24,8 +24,6 @@ Returns the route groups. The environment is ignored.
 | GET | `/processes/:pid` | `nova_admin_processes_controller:process_info/1` |
 | GET | `/ports` | `nova_admin_ports_controller:index/1` |
 | GET | `/tables` | `nova_admin_tv_controller:index/1` |
-| POST | `/trace/set` | `nova_admin_trace_controller:set_trace/1` |
-| DELETE | `/trace/remove/:id` | `nova_admin_trace_controller:remove_trace/1` |
 | GET | `/code/:module` | `nova_admin_code_controller:get_code/1` |
 | GET | `/assets/[...]` | static files from `priv/assets` |
 | websocket | `/trace` | `nova_admin_trace_controller` |
@@ -43,8 +41,6 @@ routes(_Environment) ->
                   {"/processes/:pid", { nova_admin_processes_controller, process_info }, #{methods => [get]}},
                   {"/ports", { nova_admin_ports_controller, index }, #{methods => [get]}},
                   {"/tables", { nova_admin_tv_controller, index }, #{methods => [get]}},
-                  {"/trace/set", { nova_admin_trace_controller, set_trace }, #{methods => [post]}},
-                  {"/trace/remove/:id", { nova_admin_trace_controller, remove_trace }, #{methods => [delete]}},
                   {"/code/:module", {nova_admin_code_controller, get_code}, #{methods => [get]}},
                   {"/assets/[...]", "assets"}
                  ]

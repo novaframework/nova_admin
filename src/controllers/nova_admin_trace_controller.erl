@@ -1,7 +1,6 @@
 -module(nova_admin_trace_controller).
 -moduledoc """
-Trace endpoints. The HTTP functions are placeholders; tracing is driven
-through the `/trace` websocket handled by the other callbacks.
+Websocket handler for the `/trace` endpoint.
 
 A websocket client sends JSON text frames `{"action": "register", "path": P}`
 or `{"action": "deregister", "path": P}`. Registering marks `P` in
@@ -12,24 +11,12 @@ the client as a JSON text frame.
 -include_lib("kernel/include/logger.hrl").
 
 -export([
-         set_trace/1,
-         remove_trace/1,
          init/1,
          websocket_init/1,
          websocket_handle/2,
          websocket_info/2,
          terminate/3
         ]).
-
--doc "`POST /trace/set`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
--spec set_trace(Req :: cowboy_req:req()) -> ok.
-set_trace(_Req) ->
-    ok.
-
--doc "`DELETE /trace/remove/:id`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
--spec remove_trace(Req :: cowboy_req:req()) -> ok.
-remove_trace(_Req) ->
-    ok.
 
 -doc "Websocket upgrade callback; returns `{ok, State}` unchanged.".
 -spec init(State :: map()) -> {ok, map()}.
