@@ -29,8 +29,7 @@ request path is marked. State lives in memory only and is lost on restart.
          handle_cast/2,
          handle_info/2,
          terminate/2,
-         code_change/3,
-         format_status/2
+         code_change/3
         ]).
 
 -define(SERVER, ?MODULE).
@@ -38,13 +37,6 @@ request path is marked. State lives in memory only and is lost on restart.
 -record(state, {
                 apis = []
                }).
-
--record(trace_entry, {
-                      hash,
-                      callers,
-                      method,
-                      path
-                     }).
 
 %%%===================================================================
 %%% API
@@ -185,20 +177,6 @@ terminate(_Reason, _State) ->
 code_change(_OldVsn, State, _Extra) ->
     {ok, State}.
 
-%%--------------------------------------------------------------------
-%% @private
-%% @doc
-%% This function is called for changing the form and appearance
-%% of gen_server status when it is returned from sys:get_status/1,2
-%% or when it appears in termination error logs.
-%% @end
-%%--------------------------------------------------------------------
--doc false.
--spec format_status(Opt :: normal | terminate,
-                    Status :: list()) -> Status :: term().
-format_status(_Opt, Status) ->
-    Status.
-
 %%%===================================================================
 %%% Internal functions
 %%%===================================================================
@@ -207,17 +185,3 @@ method_match('_', _) -> true;
 method_match(_, '_') -> true;
 method_match(Method, Method) -> true;
 method_match(_, _) -> false.
-
-% Function to serialize a binary to an integer
-binary_to_integer(Binary) ->
-    binary_to_integer(Binary, 0, size(Binary) * 8).
-
-binary_to_integer(<<Byte:8, Rest/binary>>, Acc, BitsLeft) when BitsLeft > 0 ->
-    % Shift the accumulated value by 8 bits and add the new byte
-    NewAcc = (Acc bsl 8) bor Byte,
-    % Recurse with the rest of the binary
-    binary_to_integer(Rest, NewAcc, BitsLeft - 8);
-
-binary_to_integer(_, Acc, _) ->
-    % Return the final accumulated value
-    Acc.
