@@ -13,7 +13,7 @@ $(document).ready(function() {
         var module = $(this).data('module');
         $.get(base_url + '/code/' + module, function(data) {
             $('#code_block').removeData('highlighted');
-            $('#code_block').html(data);
+            $('#code_block').text(data);
             $('#code_block').each(function(i, e) {hljs.highlightBlock(e)});
             $('code.hljs').each(function(i, block) {
                 hljs.lineNumbersBlock(block);
