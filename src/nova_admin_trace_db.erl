@@ -1,12 +1,16 @@
 %%%-------------------------------------------------------------------
 %%% @author Niclas Axelsson <niclas@burbas.se>
 %%% @copyright (C) 2024, Niclas Axelsson
-%%% @doc
-%%%
-%%% @end
 %%% Created : 16 Mar 2024 by Niclas Axelsson <niclas@burbas.se>
 %%%-------------------------------------------------------------------
 -module(nova_admin_trace_db).
+-moduledoc """
+Registered gen_server that keeps the list of request paths being traced.
+
+The trace websocket marks a path when a browser asks to trace it, and
+`nova_admin_trace_plugin` asks this server on every request whether the
+request path is marked. State lives in memory only and is lost on restart.
+""".
 
 -behaviour(gen_server).
 
@@ -46,11 +50,7 @@
 %%% API
 %%%===================================================================
 
-%%--------------------------------------------------------------------
-%% @doc
-%% Starts the server
-%% @end
-%%--------------------------------------------------------------------
+-doc "Starts the server, registered locally as `nova_admin_trace_db`.".
 -spec start_link() -> {ok, Pid :: pid()} |
           {error, Error :: {already_started, pid()}} |
           {error, Error :: term()} |
@@ -58,12 +58,28 @@
 start_link() ->
     gen_server:start_link({local, ?SERVER}, ?MODULE, [], []).
 
+-doc """
+Marks `Path` as traced on behalf of the process `Caller`. `Method` is stored
+but not used when looking a mark up. Always returns `ok`.
+""".
+-spec set_mark(Caller :: pid(), Method :: term(), Path :: binary()) -> ok.
 set_mark(Caller, Method, Path) ->
     gen_server:call(?SERVER, {set_mark, Caller, Method, Path}).
 
+-doc """
+Deletes the entry `{Caller, Method, Path}` and returns `ok`. Marks are stored
+by `set_mark/3` with path and method in the opposite order, so this does not
+currently remove a mark set through `set_mark/3`.
+""".
+-spec unset_mark(Caller :: pid(), Method :: term(), Path :: binary()) -> ok.
 unset_mark(Caller, Method, Path) ->
     gen_server:call(?SERVER, {unset_mark, Caller, Method, Path}).
 
+-doc """
+Returns `true` if any process has marked `Path`, otherwise `false`.
+`Method` is ignored.
+""".
+-spec get_mark(Method :: term(), Path :: binary()) -> boolean().
 get_mark(Method, Path) ->
     gen_server:call(?SERVER, {get_mark, Method, Path}).
 %%%===================================================================
@@ -76,6 +92,7 @@ get_mark(Method, Path) ->
 %% Initializes the server
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec init(Args :: term()) -> {ok, State :: term()} |
           {ok, State :: term(), Timeout :: timeout()} |
           {ok, State :: term(), hibernate} |
@@ -91,6 +108,7 @@ init([]) ->
 %% Handling call messages
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec handle_call(Request :: term(), From :: {pid(), term()}, State :: term()) ->
           {reply, Reply :: term(), NewState :: term()} |
           {reply, Reply :: term(), NewState :: term(), Timeout :: timeout()} |
@@ -119,6 +137,7 @@ handle_call({set_mark, Caller, Method, Path}, _From, State = #state{apis = APIs}
 %% Handling cast messages
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec handle_cast(Request :: term(), State :: term()) ->
           {noreply, NewState :: term()} |
           {noreply, NewState :: term(), Timeout :: timeout()} |
@@ -133,6 +152,7 @@ handle_cast(_Request, State) ->
 %% Handling all non call/cast messages
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec handle_info(Info :: timeout() | term(), State :: term()) ->
           {noreply, NewState :: term()} |
           {noreply, NewState :: term(), Timeout :: timeout()} |
@@ -150,6 +170,7 @@ handle_info(_Info, State) ->
 %% with Reason. The return value is ignored.
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec terminate(Reason :: normal | shutdown | {shutdown, term()} | term(),
                 State :: term()) -> any().
 terminate(_Reason, _State) ->
@@ -161,6 +182,7 @@ terminate(_Reason, _State) ->
 %% Convert process state when code is changed
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec code_change(OldVsn :: term() | {down, term()},
                   State :: term(),
                   Extra :: term()) -> {ok, NewState :: term()} |
@@ -176,6 +198,7 @@ code_change(_OldVsn, State, _Extra) ->
 %% or when it appears in termination error logs.
 %% @end
 %%--------------------------------------------------------------------
+-doc false.
 -spec format_status(Opt :: normal | terminate,
                     Status :: list()) -> Status :: term().
 format_status(_Opt, Status) ->

@@ -1,4 +1,5 @@
 -module(nova_admin_main_controller).
+-moduledoc "Controller for the dashboard start page and the route table view.".
 -export([
          index/1,
          route_table/1,
@@ -7,16 +8,38 @@
 
 -include_lib("nova/include/nova_router.hrl").
 
+-doc """
+`GET /`. Renders the `nova_admin_main` view with `sys_info` (the proplist from
+`observer_backend:sys_info/0`) and `uptime` (the node uptime as a string).
+""".
+-spec index(Req :: cowboy_req:req()) -> {ok, [{sys_info, list()} | {uptime, string()}]}.
 index(_Req) ->
     SysInfo = observer_backend:sys_info(),
     Uptime = observer_lib:to_str({time_ms, proplists:get_value(uptime, SysInfo)}),
     {ok, [{sys_info, SysInfo}, {uptime, Uptime}]}.
 
-
+-doc """
+`GET /route_table`. Renders the `nova_admin_routes` view with `routes` set to
+the JSON-encoded result of `tree/1` for the routes currently in Nova's
+dispatch table.
+""".
+-spec route_table(Req :: cowboy_req:req()) -> {ok, [{routes, binary()}], #{view := nova_admin_routes}}.
 route_table(_Req) ->
     Routes = nova_routing_trie:routes(persistent_term:get(nova_dispatch)),
     {ok, [{routes, thoas:encode(tree(Routes))}], #{view => nova_admin_routes}}.
+-doc """
+Builds a nested map for the route tree diagram from a list of
+`{Host, Path, Comparator, Payload}` routes.
 
+Only routes for one host are kept: `'_'` (shown as `ALL`) when present,
+otherwise the lowest sorted host. Paths are split into segments; each node has
+`text` (`route`, `data-path` and, for endpoints, `data-methods` as a JSON
+binary), `HTMLclass` (`wildcard`, `binding`, `endpoint` or empty) and
+`children`. Integer paths (status code routes) become a single
+`StatusCode: N` segment.
+""".
+-spec tree(Routes :: [{Host :: term(), Path :: binary() | integer(), Comparator :: term(), Payload :: term()}]) ->
+          map().
 tree(Routes) ->
     Host = host([H || {H, _, _, _} <- Routes]),
     Root = insert_all([{P, C, V} || {H, P, C, V} <- Routes, H =:= Host], new_node()),

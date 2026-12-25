@@ -1,9 +1,17 @@
 -module(nova_admin_utils).
+-moduledoc "Helpers for turning Erlang terms into JSON-encodable values.".
 -export([
          to_json/1
         ]).
 
+-doc """
+Recursively converts a term into one a JSON encoder accepts.
 
+Pids, ports and references become their printed form as binaries. Tuples
+become lists. Map values are converted, keys are kept as they are. Lists are
+converted element by element. Any other term is returned unchanged.
+""".
+-spec to_json(term()) -> dynamic().
 to_json([Hd|Tl]) ->
     [to_json(Hd)|to_json(Tl)];
 to_json(Tuple) when is_tuple(Tuple) ->
