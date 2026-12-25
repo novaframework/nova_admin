@@ -26,14 +26,16 @@ post_request(Req, _Env, _Options, State) ->
 %% nova_plugin callback. Returns information about the plugin.
 %% @end
 %%--------------------------------------------------------------------
--spec plugin_info() -> {Title :: binary(), Version :: binary(), Author :: binary(), Description :: binary(),
-                       [{Key :: atom(), OptionDescription :: binary()}]}.
+-spec plugin_info() -> #{title := binary(), version := binary(), url := binary(),
+                         authors := [binary()], description := binary(),
+                         options => [{atom(), binary()}]}.
 plugin_info() ->
-    {<<" plugin">>,
-     <<"0.0.1">>,
-     <<"User <user@email.com">>,
-     <<"Descriptive text">>,
-     []}.
+    #{title => ~"nova_admin trace plugin",
+      version => ~"0.0.1",
+      url => ~"https://github.com/novaframework/nova_admin",
+      authors => [~"Nova team"],
+      description => ~"Traces requests for the nova_admin trace view",
+      options => []}.
 
 
 broadcast_trace(Pid, Path, Pattern) ->
