@@ -29,8 +29,7 @@ request path is marked. State lives in memory only and is lost on restart.
          handle_cast/2,
          handle_info/2,
          terminate/2,
-         code_change/3,
-         format_status/2
+         code_change/3
         ]).
 
 -define(SERVER, ?MODULE).
@@ -38,13 +37,6 @@ request path is marked. State lives in memory only and is lost on restart.
 -record(state, {
                 apis = []
                }).
-
--record(trace_entry, {
-                      hash,
-                      callers,
-                      method,
-                      path
-                     }).
 
 %%%===================================================================
 %%% API
@@ -59,25 +51,24 @@ start_link() ->
     gen_server:start_link({local, ?SERVER}, ?MODULE, [], []).
 
 -doc """
-Marks `Path` as traced on behalf of the process `Caller`. `Method` is stored
-but not used when looking a mark up. Always returns `ok`.
+Marks `Path` as traced for `Method` on behalf of the process `Caller`.
+`Method` `'_'` marks every method. Always returns `ok`.
 """.
 -spec set_mark(Caller :: pid(), Method :: term(), Path :: binary()) -> ok.
 set_mark(Caller, Method, Path) ->
     gen_server:call(?SERVER, {set_mark, Caller, Method, Path}).
 
 -doc """
-Deletes the entry `{Caller, Method, Path}` and returns `ok`. Marks are stored
-by `set_mark/3` with path and method in the opposite order, so this does not
-currently remove a mark set through `set_mark/3`.
+Removes the mark `Caller` set with `set_mark/3` for `Method` and `Path`.
+Always returns `ok`, also when no such mark exists.
 """.
 -spec unset_mark(Caller :: pid(), Method :: term(), Path :: binary()) -> ok.
 unset_mark(Caller, Method, Path) ->
     gen_server:call(?SERVER, {unset_mark, Caller, Method, Path}).
 
 -doc """
-Returns `true` if any process has marked `Path`, otherwise `false`.
-`Method` is ignored.
+Returns `true` if any process has marked `Path` for `Method`, otherwise
+`false`. `'_'` on either side matches any method.
 """.
 -spec get_mark(Method :: term(), Path :: binary()) -> boolean().
 get_mark(Method, Path) ->
@@ -119,17 +110,13 @@ init([]) ->
           {stop, Reason :: term(), Reply :: term(), NewState :: term()} |
           {stop, Reason :: term(), NewState :: term()}.
 handle_call({get_mark, Method, Path}, _From, State = #state{apis = APIs}) ->
-    %% Caulculate the hash
-    logger:info("APIs: ~p", [APIs]),
-    Res = lists:any(fun({_, X, _}) -> X == Path end, APIs),
-    logger:info("Res: ~p", [Res]),
+    Res = lists:any(fun({_, M, P}) -> P =:= Path andalso method_match(M, Method) end, APIs),
     {reply, Res, State};
 handle_call({unset_mark, Caller, Method, Path}, _From, State = #state{apis = APIs}) ->
-    %% Caulculate the hash
     APIs0 = lists:delete({Caller, Method, Path}, APIs),
     {reply, ok, State#state{apis = APIs0}};
 handle_call({set_mark, Caller, Method, Path}, _From, State = #state{apis = APIs}) ->
-    {reply, ok, State#state{apis = [{Caller, Path, Method}|APIs]}}.
+    {reply, ok, State#state{apis = [{Caller, Method, Path}|APIs]}}.
 
 %%--------------------------------------------------------------------
 %% @private
@@ -190,34 +177,11 @@ terminate(_Reason, _State) ->
 code_change(_OldVsn, State, _Extra) ->
     {ok, State}.
 
-%%--------------------------------------------------------------------
-%% @private
-%% @doc
-%% This function is called for changing the form and appearance
-%% of gen_server status when it is returned from sys:get_status/1,2
-%% or when it appears in termination error logs.
-%% @end
-%%--------------------------------------------------------------------
--doc false.
--spec format_status(Opt :: normal | terminate,
-                    Status :: list()) -> Status :: term().
-format_status(_Opt, Status) ->
-    Status.
-
 %%%===================================================================
 %%% Internal functions
 %%%===================================================================
 
-% Function to serialize a binary to an integer
-binary_to_integer(Binary) ->
-    binary_to_integer(Binary, 0, size(Binary) * 8).
-
-binary_to_integer(<<Byte:8, Rest/binary>>, Acc, BitsLeft) when BitsLeft > 0 ->
-    % Shift the accumulated value by 8 bits and add the new byte
-    NewAcc = (Acc bsl 8) bor Byte,
-    % Recurse with the rest of the binary
-    binary_to_integer(Rest, NewAcc, BitsLeft - 8);
-
-binary_to_integer(_, Acc, _) ->
-    % Return the final accumulated value
-    Acc.
+method_match('_', _) -> true;
+method_match(_, '_') -> true;
+method_match(Method, Method) -> true;
+method_match(_, _) -> false.

@@ -9,6 +9,8 @@ or `{"action": "deregister", "path": P}`. Registering marks `P` in
 `P`; each trace event published by `nova_admin_trace_plugin` is then sent to
 the client as a JSON text frame.
 """.
+-include_lib("kernel/include/logger.hrl").
+
 -export([
          set_trace/1,
          remove_trace/1,
@@ -21,12 +23,12 @@ the client as a JSON text frame.
 
 -doc "`POST /trace/set`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
 -spec set_trace(Req :: cowboy_req:req()) -> ok.
-set_trace(Req) ->
+set_trace(_Req) ->
     ok.
 
 -doc "`DELETE /trace/remove/:id`. Not implemented: returns `ok`, which Nova does not accept as a controller result.".
 -spec remove_trace(Req :: cowboy_req:req()) -> ok.
-remove_trace(Req) ->
+remove_trace(_Req) ->
     ok.
 
 -doc "Websocket upgrade callback; returns `{ok, State}` unchanged.".
@@ -36,34 +38,25 @@ init(Req) ->
 
 -doc "Websocket init callback; replaces the state with `#{traces => 0}`.".
 -spec websocket_init(State :: map()) -> {ok, #{traces := 0}}.
-websocket_init(State) ->
+websocket_init(_State) ->
     {ok, #{traces => 0}}.
 
 -doc """
 Handles a `register` or `deregister` JSON text frame as described in the
-module doc and returns `{ok, State}`. A frame without `action` is logged and
-ignored. The handler crashes on a frame that is not a JSON object, has no
-`path`, or has an unknown `action`.
+module doc and returns `{ok, State}`. Any other frame, including invalid
+JSON, a missing or non-string `path` and an unknown `action`, is logged and
+ignored.
 """.
--spec websocket_handle({text, binary()}, State :: map()) -> {ok, map()}.
-websocket_handle({text, Msg}, State = #{traces := Traces}) ->
-    logger:info("Recevied message: ~p", [Msg]),
-    {ok, #{} = Data} = thoas:decode(Msg),
-    logger:info("Decoded message: ~p", [Data]),
-    Path = maps:get(<<"path">>, Data),
-    case maps:get(<<"action">>, Data, undefined) of
-        undefined ->
-            logger:info("Invalid message: ~p", [Msg]);
-        <<"register">> ->
-            %% We are currently only supporting tracing on all methods
-            nova_admin_trace_db:set_mark(self(), '_', Path),
-            nova_pubsub:join(Path),
-            logger:info("Registering trace: ~p", [Data]);
-        <<"deregister">> ->
-            nova_admin_trace_db:unset_mark(self(), '_', Path),
-            nova_pubsub:leave(maps:get(<<"path">>, Data)),
-            logger:info("Deregistering trace: ~p", [Data])
+-spec websocket_handle(nova_websocket:in_frame(), State :: map()) -> {ok, map()}.
+websocket_handle({text, Msg}, State) ->
+    case thoas:decode(Msg) of
+        {ok, #{~"action" := Action, ~"path" := Path}} when is_binary(Path) ->
+            action(Action, Path);
+        _ ->
+            ?LOG_WARNING(#{what => invalid_trace_message})
     end,
+    {ok, State};
+websocket_handle(_Frame, State) ->
     {ok, State}.
 
 -doc """
@@ -72,9 +65,9 @@ text frame. A `{text, Msg}` message is ignored.
 """.
 -spec websocket_info({text, binary()} | {nova_pubsub, nova_pubsub:channel(), pid(), string(), map()},
                      State :: map()) -> {ok, map()} | {reply, {text, binary()}, map()}.
-websocket_info({text, Msg}, State) ->
+websocket_info({text, _Msg}, State) ->
     {ok, State};
-websocket_info({nova_pubsub, Path, _From, "trace", Payload}, State) ->
+websocket_info({nova_pubsub, _Path, _From, "trace", Payload}, State) ->
     logger:info("Received trace message: ~p", [Payload]),
     Payload0 = thoas:encode(Payload),
     {reply, {text, Payload0}, State}.
@@ -83,3 +76,14 @@ websocket_info({nova_pubsub, Path, _From, "trace", Payload}, State) ->
 -spec terminate(Reason :: term(), PartialReq :: map(), State :: map()) -> ok.
 terminate(_Reason, _PartialReq, _State) ->
     ok.
+
+action(~"register", Path) ->
+    ok = nova_admin_trace_db:set_mark(self(), '_', Path),
+    ok = nova_pubsub:join(Path),
+    ?LOG_INFO(#{what => trace_registered, path => Path});
+action(~"deregister", Path) ->
+    ok = nova_admin_trace_db:unset_mark(self(), '_', Path),
+    _ = nova_pubsub:leave(Path),
+    ?LOG_INFO(#{what => trace_deregistered, path => Path});
+action(_Action, _Path) ->
+    ?LOG_WARNING(#{what => unknown_trace_action}).

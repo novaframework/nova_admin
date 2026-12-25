@@ -45,6 +45,3 @@ child(SupModule, Type) ->
       shutdown => 5000,
       type => Type,
       modules => [SupModule]}.
-
-child(SupModule) ->
-    child(SupModule, supervisor).
