@@ -1,9 +1,5 @@
-%%%-------------------------------------------------------------------
-%% @doc nova_admin public API
-%% @end
-%%%-------------------------------------------------------------------
-
 -module(nova_admin_app).
+-moduledoc "OTP application callback module for nova_admin. Starts `nova_admin_sup`.".
 
 -behaviour(application).
 
@@ -14,10 +10,12 @@
 %% API
 %%====================================================================
 
+-doc false.
 start(_StartType, _StartArgs) ->
     nova_admin_sup:start_link().
 
 %%--------------------------------------------------------------------
+-doc false.
 stop(_State) ->
     ok.
 

@@ -1,9 +1,5 @@
-%%%-------------------------------------------------------------------
-%% @doc nova_admin top level supervisor.
-%% @end
-%%%-------------------------------------------------------------------
-
 -module(nova_admin_sup).
+-moduledoc "Top-level supervisor. Runs `nova_admin_trace_db` as a permanent worker under a `one_for_one` strategy.".
 
 -behaviour(supervisor).
 
@@ -19,6 +15,7 @@
 %% API functions
 %%====================================================================
 
+-doc false.
 start_link() ->
     supervisor:start_link({local, ?SERVER}, ?MODULE, []).
 
@@ -27,6 +24,7 @@ start_link() ->
 %%====================================================================
 
 %% Child :: {Id,StartFunc,Restart,Shutdown,Type,Modules}
+-doc false.
 init([]) ->
     %% Let's tell Nova that we want to overwrite the regular handler for view
     %%nova_handlers:unregister_handler(ok),
