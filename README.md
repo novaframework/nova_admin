@@ -27,3 +27,15 @@ Update your config file to include nova_admin:
 ```
 
 Change `your_application` to the name of your application and `prefix` to the desired prefix for nova_admin.
+
+## Debug toolbar
+
+The debug toolbar is off by default. To turn it on, add this to your sys.config:
+
+```erlang
+{nova_admin, [
+    {debug_toolbar, true}
+]}
+```
+
+It replaces Nova's `ok` handler, which renders views, for every Nova application on the node, not only nova_admin.

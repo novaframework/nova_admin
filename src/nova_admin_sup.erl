@@ -26,9 +26,6 @@ start_link() ->
 %% Child :: {Id,StartFunc,Restart,Shutdown,Type,Modules}
 -doc false.
 init([]) ->
-    %% Let's tell Nova that we want to overwrite the regular handler for view
-    %%nova_handlers:unregister_handler(ok),
-    %%nova_handlers:register_handler(ok, fun nova_admin_handler:debug_toolbar/3),
     SupFlags = #{strategy => one_for_one,
                  intensity => 1,
                  period => 5},
